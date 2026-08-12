@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token trending — BNB Chain</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F0B90B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BNB Explorer">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  if(typeof Chart === 'undefined'){
+    document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>');
+  }
+</script>
+<style>
+  :root{
+    --bg:#0B0F14;
+    --surface:#131A22;
+    --surface2:#1B242F;
+    --line:#25313D;
+    --gold:#F0B90B;
+    --teal:#35C48C;
+    --red:#E2554F;
+    --text:#E8EDF2;
+    --text2:#8B98A5;
+    --muted:#5A6672;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',sans-serif;min-height:100vh;padding:32px 16px 48px;
+  }
+  .wrap{max-width:480px;margin:0 auto;}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .brand-mark{width:26px;height:26px;border-radius:8px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:#1a1400;font-size:14px;}
+  h1{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;margin:0;letter-spacing:-0.2px;}
+  .tag{color:var(--text2);font-size:13px;margin:0 0 18px;}
+
+  .main-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:20px;}
+  .mtab{flex:1;text-align:center;padding:9px 6px;border-radius:7px;font-size:13.5px;color:var(--text2);cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:500;}
+  .mtab.active{background:var(--gold);color:#1a1400;}
+
+  .search-row{display:flex;gap:8px;margin-bottom:14px;}
+  #search-input{
+    flex:1;background:var(--surface);border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;
+  }
+  #search-input::placeholder{color:var(--muted);font-family:'Inter',sans-serif;}
+  #search-input:focus{border-color:var(--gold);}
+  #search-btn{
+    background:var(--gold);color:#1a1400;border:none;border-radius:9px;padding:0 18px;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px;cursor:pointer;
+  }
+  .add-btn{
+    background:var(--surface2);border:1px solid var(--line);color:var(--teal);font-size:11.5px;
+    padding:6px 12px;border-radius:8px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:500;
+  }
+  .add-btn:disabled{color:var(--muted);cursor:default;}
+  .remove-x{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px;}
+  .section-title{font-family:'Space Grotesk',sans-serif;font-size:12.5px;letter-spacing:0.5px;text-transform:uppercase;color:var(--gold);margin:0 0 8px;}
+
+  .range-tabs{display:flex;gap:6px;margin-bottom:20px;}
+  .rtab{
+    flex:1;background:var(--surface);border:1px solid var(--line);color:var(--text2);
+    font-size:12.5px;padding:8px 6px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+    text-align:center;
+  }
+  .rtab.active{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:500;}
+
+  #status{color:var(--muted);font-size:13px;padding:16px 2px;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .chart-empty{color:var(--muted);font-size:13.5px;text-align:center;padding:60px 10px;border:1px dashed var(--line);border-radius:12px;}
+
+  .chart-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 16px 12px;}
+  .chart-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .chart-top img{width:32px;height:32px;border-radius:50%;background:var(--surface2);}
+  .chart-top .ct-nm{flex:1;}
+  .chart-top .ct-nm .n{font-size:15px;font-family:'Space Grotesk',sans-serif;}
+  .chart-top .ct-nm .s{font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .chart-top .ct-price{text-align:right;font-family:'JetBrains Mono',monospace;font-size:16px;}
+  .chart-box{position:relative;height:320px;}
+  #chart-status{font-size:12.5px;color:var(--muted);text-align:center;padding-top:10px;}
+  .retry-btn{background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:12px;padding:6px 14px;border-radius:8px;cursor:pointer;margin-top:8px;font-family:'Inter',sans-serif;}
+
+  .row{
+    display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;
+  }
+  .row:hover{background:var(--surface);}
+  .rk{width:20px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;}
+  .row img{width:28px;height:28px;border-radius:50%;background:var(--surface);flex-shrink:0;}
+  .nm{flex:1;min-width:0;}
+  .nm .n{font-size:14px;}
+  .nm .s{font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .ch{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right;min-width:64px;padding:3px 8px;border-radius:100px;}
+  .up{color:var(--teal);background:rgba(53,196,140,0.12);}
+  .down{color:var(--red);background:rgba(226,85,79,0.12);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="brand-mark">B</div>
+    <h1>Token trending BNB Chain</h1>
+  </div>
+  <p class="tag" id="tag-text">Diurutkan berdasarkan kenaikan harga tertinggi di BNB Smart Chain.</p>
+
+  <div class="main-tabs" id="main-tabs">
+    <div class="mtab active" data-view="list">Daftar</div>
+    <div class="mtab" data-view="chart">Grafik</div>
+    <div class="mtab" data-view="search">Cari</div>
+  </div>
+
+  <div class="range-tabs" id="currency-tabs" style="margin-bottom:14px;">
+    <div class="rtab active" data-cur="usd">USD</div>
+    <div class="rtab" data-cur="idr">IDR</div>
+  </div>
+
+  <div class="view active" id="view-list">
+    <div id="watchlist-wrap" style="display:none;margin-bottom:26px;">
+      <p class="section-title">Koin saya</p>
+      <div id="watchlist"></div>
+    </div>
+    <p class="section-title">Trending</p>
+    <div class="range-tabs" id="range-tabs">
+      <div class="rtab" data-range="1h">1 jam</div>
+      <div class="rtab active" data-range="24h">24 jam</div>
+      <div class="rtab" data-range="7d">7 hari</div>
+      <div class="rtab" data-range="30d">1 bulan</div>
+    </div>
+    <div id="status">Memuat...</div>
+    <div id="list"></div>
+  </div>
+
+  <div class="view" id="view-search">
+    <div class="search-row">
+      <input id="search-input" placeholder="Nama koin atau alamat contract (0x...)" />
+      <button id="search-btn">Cari</button>
+    </div>
+    <div id="search-status" style="color:var(--muted);font-size:13px;padding:8px 2px;">Cari nama koin, lalu tekan tombol tambah untuk memasukkannya ke Koin saya.</div>
+    <div id="search-results"></div>
+  </div>
+
+  <div class="view" id="view-chart">
+    <div class="range-tabs" id="range-tabs-2">
+      <div class="rtab" data-range="1h">1 jam</div>
+      <div class="rtab active" data-range="24h">24 jam</div>
+      <div class="rtab" data-range="7d">7 hari</div>
+      <div class="rtab" data-range="30d">1 bulan</div>
+    </div>
+    <div id="chart-empty" class="chart-empty">Pilih token dari tab Daftar untuk melihat grafiknya di sini.</div>
+    <div class="chart-card" id="chart-card" style="display:none;">
+      <div class="chart-top">
+        <img id="ct-img" src="" alt="">
+        <div class="ct-nm">
+          <div class="n" id="ct-name">--</div>
+          <div class="s" id="ct-sym"></div>
+        </div>
+        <div class="ct-price" id="ct-price">--</div>
+      </div>
+      <div class="chart-box"><canvas id="priceChart"></canvas></div>
+      <div id="chart-status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const rangeMeta = {
+  '1h':  {field:'price_change_percentage_1h_in_currency',  label:'1 jam', days:'1'},
+  '24h': {field:'price_change_percentage_24h_in_currency', label:'24 jam', days:'1'},
+  '7d':  {field:'price_change_percentage_7d_in_currency',  label:'7 hari', days:'7'},
+  '30d': {field:'price_change_percentage_30d_in_currency', label:'1 bulan', days:'30'},
+};
+let currentRange = '24h';
+let currentCurrency = 'usd';
+let cachedData = null;
+let priceChart = null;
+let selectedToken = null;
+
+document.getElementById('currency-tabs').addEventListener('click', async e=>{
+  const tab = e.target.closest('.rtab');
+  if(!tab) return;
+  currentCurrency = tab.dataset.cur;
+  document.querySelectorAll('#currency-tabs .rtab').forEach(b=>b.classList.toggle('active', b===tab));
+  await loadList();
+  await loadWatchlistData();
+  if(selectedToken && cachedData){
+    const fresh = cachedData.find(t=>t.id===selectedToken.id);
+    if(fresh){
+      selectedToken = fresh;
+      document.getElementById('ct-price').textContent = fmtPrice(fresh.current_price);
+    }
+    loadChart(selectedToken.id, rangeMeta[currentRange].days);
+  }
+});
+
+function setMainTab(view){
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.toggle('active', t.dataset.view===view));
+  document.getElementById('view-list').classList.toggle('active', view==='list');
+  document.getElementById('view-chart').classList.toggle('active', view==='chart');
+  document.getElementById('view-search').classList.toggle('active', view==='search');
+}
+document.getElementById('main-tabs').addEventListener('click', e=>{
+  const tab = e.target.closest('.mtab');
+  if(!tab) return;
+  setMainTab(tab.dataset.view);
+});
+
+function setRangeTabs(range){
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.toggle('active', b.dataset.range===range));
+}
+function bindRangeTabs(id){
+  document.getElementById(id).addEventListener('click', e=>{
+    const tab = e.target.closest('.rtab');
+    if(!tab) return;
+    currentRange = tab.dataset.range;
+    setRangeTabs(currentRange);
+    renderList();
+    if(selectedToken) loadChart(selectedToken.id, rangeMeta[currentRange].days);
+  });
+}
+bindRangeTabs('range-tabs');
+bindRangeTabs('range-tabs-2');
+
+async function fetchWithRetry(url, tries=4){
+  let lastErr = null;
+  for(let i=0;i<tries;i++){
+    try{
+      const res = await fetch(url);
+      if(res.status === 429){
+        lastErr = new Error('rate-limit');
+        await new Promise(r=>setTimeout(r, 1200*(i+1)));
+        continue;
+      }
+      return res;
+    }catch(e){
+      lastErr = e;
+      await new Promise(r=>setTimeout(r, 800*(i+1)));
+    }
+  }
+  throw lastErr || new Error('fetch-failed');
+}
+
+function fmtPrice(n){
+  if(n===null||n===undefined) return '--';
+  if(currentCurrency === 'idr'){
+    if(n < 1) return 'Rp' + n.toLocaleString('id-ID',{maximumFractionDigits:4});
+    return 'Rp' + Math.round(n).toLocaleString('id-ID');
+  }
+  if(n < 0.01) return '$' + n.toPrecision(3);
+  return '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+}
+
+async function loadList(){
+  const statusEl = document.getElementById('status');
+  const listEl = document.getElementById('list');
+  statusEl.textContent = 'Memuat...';
+  listEl.innerHTML = '';
+  try{
+    const res = await fetchWithRetry(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currentCurrency}&category=binance-smart-chain&order=volume_desc&per_page=40&page=1&price_change_percentage=1h,24h,7d,30d`);
+    if(!res.ok){
+      if(res.status === 429) throw new Error('CoinGecko sedang membatasi jumlah permintaan. Tunggu sebentar lalu muat ulang halaman.');
+      throw new Error('Gagal mengambil data (status ' + res.status + ').');
+    }
+    const data = await res.json();
+    if(!Array.isArray(data)) throw new Error('Format data tidak sesuai dugaan.');
+    cachedData = data;
+    statusEl.textContent = '';
+    renderList();
+  }catch(err){
+    statusEl.textContent = err.message || 'Gagal memuat daftar token. Coba muat ulang halaman.';
+  }
+}
+
+function renderList(){
+  const listEl = document.getElementById('list');
+  const statusEl = document.getElementById('status');
+  const meta = rangeMeta[currentRange];
+  document.getElementById('tag-text').textContent = 'Diurutkan berdasarkan kenaikan harga ' + meta.label + ' tertinggi di BNB Smart Chain.';
+  if(!cachedData) return;
+  let data = cachedData
+    .filter(t => t[meta.field] !== null && t[meta.field] !== undefined)
+    .sort((a,b) => b[meta.field] - a[meta.field])
+    .slice(0,15);
+  listEl.innerHTML = '';
+  data.forEach((t,i)=>{
+    const chg = t[meta.field];
+    const chgClass = chg>=0 ? 'up':'down';
+    const chgTxt = (chg>=0?'+':'') + chg.toFixed(2) + '%';
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="rk">${i+1}</div>
+      <img src="${t.image}" alt="">
+      <div class="nm"><div class="n">${t.name}</div><div class="s">${t.symbol.toUpperCase()}</div></div>
+      <div class="pr" style="font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right;min-width:78px;color:var(--text2);">${fmtPrice(t.current_price)}</div>
+      <div class="ch ${chgClass}">${chgTxt}</div>
+    `;
+    row.onclick = ()=> openChart(t);
+    listEl.appendChild(row);
+  });
+  if(data.length===0) statusEl.textContent = 'Tidak ada data untuk rentang ini.';
+}
+
+function openChart(t){
+  selectedToken = t;
+  document.getElementById('chart-empty').style.display = 'none';
+  document.getElementById('chart-card').style.display = 'block';
+  document.getElementById('ct-img').src = t.image;
+  document.getElementById('ct-name').textContent = t.name;
+  document.getElementById('ct-sym').textContent = t.symbol.toUpperCase();
+  document.getElementById('ct-price').textContent = fmtPrice(t.current_price);
+  setRangeTabs(currentRange);
+  setMainTab('chart');
+  loadChart(t.id, rangeMeta[currentRange].days);
+}
+
+async function loadChart(coinId, days){
+  const statusEl = document.getElementById('chart-status');
+  statusEl.innerHTML = 'Memuat grafik...';
+  if(priceChart){ priceChart.destroy(); priceChart=null; }
+  if(typeof Chart === 'undefined'){
+    statusEl.innerHTML = 'Pustaka grafik gagal dimuat. Cek koneksi internet lalu coba lagi.<br><button class="retry-btn" id="chart-retry">Coba lagi</button>';
+    const rb = document.getElementById('chart-retry');
+    if(rb) rb.onclick = ()=> loadChart(coinId, days);
+    return;
+  }
+  try{
+    const res = await fetchWithRetry(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=${currentCurrency}&days=${days}`);
+    if(!res.ok){
+      if(res.status === 429){ throw new Error('CoinGecko sedang membatasi permintaan.'); }
+      if(res.status === 404){ throw new Error('Riwayat harga tidak tersedia untuk token ini.'); }
+      throw new Error('Gagal memuat grafik (status ' + res.status + ').');
+    }
+    const data = await res.json();
+    const prices = data.prices || [];
+    if(prices.length === 0) throw new Error('Tidak ada data harga untuk rentang ini.');
+    const labels = prices.map(p=>{
+      const dt = new Date(p[0]);
+      return (days==='1') ? dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : dt.toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+    });
+    const values = prices.map(p=>p[1]);
+    statusEl.innerHTML = '';
+
+    const first = values[0], last = values[values.length-1];
+    const lineColor = (last>=first) ? '#35C48C' : '#E2554F';
+
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    priceChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: labels, datasets: [{
+        data: values, borderColor: lineColor, borderWidth: 2, pointRadius: 0, tension: 0.25, fill: false,
+      }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false}, tooltip:{ callbacks:{ label:(c)=>fmtPrice(c.parsed.y) } } },
+        scales: {
+          x: { ticks:{ color:'#5A6672', maxTicksLimit:6, font:{size:11} }, grid:{ color:'#1B242F' } },
+          y: { ticks:{ color:'#5A6672', font:{size:11}, callback:(v)=>fmtPrice(v) }, grid:{ color:'#1B242F' } }
+        }
+      }
+    });
+  }catch(err){
+    statusEl.innerHTML = (err.message || 'Grafik gagal dimuat.') + '<br><button class="retry-btn" id="chart-retry">Coba lagi</button>';
+    const retryBtn = document.getElementById('chart-retry');
+    if(retryBtn) retryBtn.onclick = ()=> loadChart(coinId, days);
+  }
+}
+
+loadList();
+
+let watchlistIds = [];
+let watchlistData = [];
+
+function rowHtml(t, meta, extraBtnHtml){
+  const chg = meta ? t[meta.field] : null;
+  const hasChg = chg !== null && chg !== undefined;
+  const chgClass = hasChg ? (chg>=0?'up':'down') : '';
+  const chgTxt = hasChg ? ((chg>=0?'+':'') + chg.toFixed(2) + '%') : '--';
+  return `
+    <img src="${t.image}" alt="">
+    <div class="nm"><div class="n">${t.name}</div><div class="s">${t.symbol.toUpperCase()}</div></div>
+    <div class="pr" style="font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right;min-width:78px;color:var(--text2);">${fmtPrice(t.current_price)}</div>
+    <div class="ch ${chgClass}">${chgTxt}</div>
+    ${extraBtnHtml||''}
+  `;
+}
+
+async function loadWatchlistData(){
+  const wrap = document.getElementById('watchlist-wrap');
+  const listEl = document.getElementById('watchlist');
+  if(watchlistIds.length === 0){
+    wrap.style.display = 'none';
+    watchlistData = [];
+    return;
+  }
+  wrap.style.display = 'block';
+  listEl.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:8px 2px;">Memuat...</div>';
+  try{
+    const res = await fetchWithRetry(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currentCurrency}&ids=${watchlistIds.join(',')}&price_change_percentage=1h,24h,7d,30d`);
+    if(!res.ok) throw new Error('Gagal memuat koin saya (status ' + res.status + ').');
+    watchlistData = await res.json();
+    renderWatchlist();
+  }catch(err){
+    listEl.innerHTML = '<div style="color:var(--red);font-size:12.5px;padding:8px 2px;">' + (err.message||'Gagal memuat.') + '</div>';
+  }
+}
+
+function renderWatchlist(){
+  const listEl = document.getElementById('watchlist');
+  const meta = rangeMeta[currentRange];
+  listEl.innerHTML = '';
+  watchlistData.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = rowHtml(t, meta, `<button class="remove-x" data-id="${t.id}" title="Hapus">&times;</button>`);
+    row.addEventListener('click', e=>{
+      if(e.target.closest('.remove-x')){
+        watchlistIds = watchlistIds.filter(id=>id!==t.id);
+        loadWatchlistData();
+        return;
+      }
+      openChart(t);
+    });
+    listEl.appendChild(row);
+  });
+}
+
+document.getElementById('search-btn').onclick = doSearch;
+document.getElementById('search-input').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+
+async function doSearch(){
+  const raw = document.getElementById('search-input').value.trim();
+  const statusEl = document.getElementById('search-status');
+  const resultsEl = document.getElementById('search-results');
+  if(!raw){ statusEl.textContent = 'Masukkan nama koin atau alamat contract.'; resultsEl.innerHTML=''; return; }
+  statusEl.textContent = 'Mencari...';
+  resultsEl.innerHTML = '';
+  try{
+    if(raw.startsWith('0x') && raw.length===42){
+      const res = await fetchWithRetry(`https://api.coingecko.com/api/v3/coins/binance-smart-chain/contract/${raw.toLowerCase()}`);
+      if(!res.ok) throw new Error('Koin tidak ditemukan di BNB Chain untuk alamat ini.');
+      const d = await res.json();
+      const marketLike = {
+        id:d.id, name:d.name, symbol:d.symbol, image:d.image?.small||d.image?.thumb||'',
+        current_price:d.market_data?.current_price?.[currentCurrency]||null,
+      };
+      statusEl.textContent = 'Ditemukan 1 koin.';
+      renderSearchResults([marketLike]);
+      return;
+    }
+    const sres = await fetchWithRetry('https://api.coingecko.com/api/v3/search?query=' + encodeURIComponent(raw));
+    if(!sres.ok) throw new Error('Pencarian gagal (status ' + sres.status + ').');
+    const sdata = await sres.json();
+    const ids = (sdata.coins||[]).slice(0,8).map(c=>c.id);
+    if(ids.length===0){ statusEl.textContent = 'Tidak ada koin yang cocok.'; return; }
+
+    const detailResults = await Promise.allSettled(
+      ids.map(id => fetchWithRetry(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`, 2))
+    );
+    const bscOnly = [];
+    for(const r of detailResults){
+      if(r.status !== 'fulfilled' || !r.value.ok) continue;
+      const d = await r.value.json();
+      if(d.platforms && d.platforms['binance-smart-chain']){
+        bscOnly.push({
+          id: d.id, name: d.name, symbol: d.symbol,
+          image: d.image?.small || d.image?.thumb || '',
+          current_price: d.market_data?.current_price?.[currentCurrency] ?? null,
+        });
+      }
+    }
+    if(bscOnly.length===0){ statusEl.textContent = 'Tidak ada koin BNB Chain yang cocok dengan pencarian itu.'; return; }
+    statusEl.textContent = 'Ditemukan ' + bscOnly.length + ' koin di BNB Chain.';
+    renderSearchResults(bscOnly);
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = (err && err.message) ? err.message : 'Pencarian gagal. Coba lagi.';
+  }
+}
+
+function renderSearchResults(items){
+  const resultsEl = document.getElementById('search-results');
+  resultsEl.innerHTML = '';
+  items.forEach(t=>{
+    const already = watchlistIds.includes(t.id);
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <img src="${t.image}" alt="">
+      <div class="nm"><div class="n">${t.name}</div><div class="s">${t.symbol.toUpperCase()}</div></div>
+      <div class="pr" style="font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right;min-width:78px;color:var(--text2);">${fmtPrice(t.current_price)}</div>
+      <button class="add-btn" ${already?'disabled':''} data-id="${t.id}">${already?'Ditambahkan':'+ Tambah'}</button>
+    `;
+    resultsEl.appendChild(row);
+  });
+  resultsEl.querySelectorAll('.add-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.dataset.id;
+      if(!watchlistIds.includes(id)){
+        watchlistIds.push(id);
+        btn.disabled = true;
+        btn.textContent = 'Ditambahkan';
+        loadWatchlistData();
+      }
+    };
+  });
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* ignore if unsupported (e.g. file:// ) */ });
+  });
+}
+</script>
+</body>
+</html>
